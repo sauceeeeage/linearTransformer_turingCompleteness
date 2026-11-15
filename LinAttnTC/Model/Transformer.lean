@@ -181,4 +181,92 @@ theorem feed_out_irrelevant (T : Transformer V D H K Vd Hid) (stop isOut : V →
 
 end Transformer
 
+/-! ## Fast evaluation
+
+Vectors and matrices are functions, so `#eval` would recompute every entry on every use, and the
+cost of a run would explode with its length. A `Tab` stores a function on a `FinEnum` type in an
+array; reading it back gives the same function (`Tab.get_ofFn`).
+
+`Transformer.toRecLMFast` is `toRecLM` with the intermediate vectors and the state tabulated.
+It is *equal* to `toRecLM` (`toRecLMFast_eq`), so `#eval` tests of the fast model are tests of
+the model the theorems are about. Nothing in the proofs depends on this section. -/
+
+/-- A function on a `FinEnum` type, stored in an array. -/
+structure Tab (ι α : Type) [FinEnum ι] where
+  /-- The stored values, in the order of the enumeration. -/
+  arr : Array α
+  /-- There is one value per element of `ι`. -/
+  size_eq : arr.size = FinEnum.card ι
+
+/-- Evaluate a function everywhere and store the results. -/
+def Tab.ofFn {ι α : Type} [FinEnum ι] (f : ι → α) : Tab ι α :=
+  ⟨Array.ofFn fun i : Fin (FinEnum.card ι) => f (FinEnum.equiv.symm i), by simp⟩
+
+/-- Look up a stored value. -/
+def Tab.get {ι α : Type} [FinEnum ι] (t : Tab ι α) (i : ι) : α :=
+  t.arr[(FinEnum.equiv i).val]'(by rw [t.size_eq]; exact (FinEnum.equiv i).isLt)
+
+@[simp] theorem Tab.get_ofFn {ι α : Type} [FinEnum ι] (f : ι → α) : (Tab.ofFn f).get = f := by
+  funext i
+  simp [Tab.get, Tab.ofFn]
+
+/-- Tabulate a head's memory. Extensionally the identity (`HeadMem.tab_eq`). -/
+def HeadMem.tab [FinEnum K] [FinEnum Vd] (m : HeadMem K Vd) : HeadMem K Vd :=
+  let tS := Tab.ofFn fun i => Tab.ofFn (m.S i)
+  let tz := Tab.ofFn m.z
+  ⟨fun i j => (tS.get i).get j, tz.get⟩
+
+@[simp] theorem HeadMem.tab_eq [FinEnum K] [FinEnum Vd] (m : HeadMem K Vd) : m.tab = m := by
+  simp [HeadMem.tab]
+
+section Fast
+
+variable [Fintype D] [Fintype H] [Fintype K] [DecidableEq K] [Fintype Vd] [Fintype Hid]
+  [FinEnum D] [FinEnum H] [FinEnum K] [FinEnum Vd] [FinEnum Hid]
+
+/-- `Layer.forward` with every intermediate vector tabulated. -/
+def Layer.forwardFast (ℓ : Layer D H K Vd Hid) (m : LayerMem H K Vd) (x : Vec D) :
+    LayerMem H K Vd × Vec D :=
+  let x' := Tab.ofFn x
+  let m' := Tab.ofFn fun h => ((ℓ.heads h).write (m h) x'.get).tab
+  let y := Tab.ofFn (ℓ.attend m'.get x'.get)
+  let hid := Tab.ofFn (ℓ.ffn.hidden y.get)
+  let out := Tab.ofFn (y.get + (ℓ.ffn.W2 *ᵥ hid.get + ℓ.ffn.b2))
+  (m'.get, out.get)
+
+theorem Layer.forwardFast_eq (ℓ : Layer D H K Vd Hid) (m : LayerMem H K Vd) (x : Vec D) :
+    ℓ.forwardFast m x = ℓ.forward m x := by
+  simp [Layer.forwardFast, Layer.forward, FFN.apply]
+
+/-- `stackForward` with every intermediate vector tabulated. -/
+def stackForwardFast :
+    List (Layer D H K Vd Hid) → List (LayerMem H K Vd) → Vec D → List (LayerMem H K Vd) × Vec D
+  | [], _, x => ([], x)
+  | ℓ :: ls, ms, x =>
+    let r := ℓ.forwardFast (ms.headD 0) x
+    let r' := stackForwardFast ls ms.tail r.2
+    (r.1 :: r'.1, r'.2)
+
+theorem stackForwardFast_eq (ls : List (Layer D H K Vd Hid)) (ms : List (LayerMem H K Vd))
+    (x : Vec D) : stackForwardFast ls ms x = stackForward ls ms x := by
+  induction ls generalizing ms x with
+  | nil => rfl
+  | cons ℓ ls ih => simp [stackForwardFast, stackForward, Layer.forwardFast_eq, ih]
+
+namespace Transformer
+
+/-- `toRecLM`, computed with tabulated vectors so that `#eval` is fast. -/
+def toRecLMFast (T : Transformer V D H K Vd Hid) (stop isOut : V → Bool) : RecLM V :=
+  { T.toRecLM stop isOut with
+    feed := fun s τ => stackForwardFast T.layers s.1 (T.embed τ) }
+
+/-- The fast model is the model. -/
+theorem toRecLMFast_eq (T : Transformer V D H K Vd Hid) (stop isOut : V → Bool) :
+    T.toRecLMFast stop isOut = T.toRecLM stop isOut := by
+  simp [toRecLMFast, toRecLM, forward, stackForwardFast_eq]
+
+end Transformer
+
+end Fast
+
 end LinAttnTC
