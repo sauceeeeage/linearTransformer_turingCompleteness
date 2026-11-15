@@ -36,6 +36,16 @@ inductive Head (D K Vd : Type) where
 
 namespace Head
 
+/-- The head is a vanilla (unnormalized) linear-attention head. -/
+def IsVanilla : Head D K Vd → Prop
+  | lin h => h.normalized = false
+  | delta _ => False
+
+/-- The head is a linear-attention head (vanilla or normalized), not a delta-rule head. -/
+def IsLinear : Head D K Vd → Prop
+  | lin _ => True
+  | delta _ => False
+
 variable [Fintype D] [Fintype K] [DecidableEq K] [Fintype Vd]
 
 /-- Write the current position into the head's memory. -/
@@ -47,16 +57,6 @@ def write : Head D K Vd → HeadMem K Vd → Vec D → HeadMem K Vd
 def read : Head D K Vd → HeadMem K Vd → Vec D → Vec D
   | lin h => h.read
   | delta h => h.read
-
-/-- The head is a vanilla (unnormalized) linear-attention head. -/
-def IsVanilla : Head D K Vd → Prop
-  | lin h => h.normalized = false
-  | delta _ => False
-
-/-- The head is a linear-attention head (vanilla or normalized), not a delta-rule head. -/
-def IsLinear : Head D K Vd → Prop
-  | lin _ => True
-  | delta _ => False
 
 end Head
 
@@ -138,14 +138,19 @@ structure Transformer (V D H K Vd Hid : Type) where
 namespace Transformer
 
 /-- Every head is a vanilla, unnormalized linear-attention head. -/
-def IsVanilla [Fintype D] [Fintype K] [DecidableEq K] [Fintype Vd]
-    (T : Transformer V D H K Vd Hid) : Prop :=
+def IsVanilla (T : Transformer V D H K Vd Hid) : Prop :=
   ∀ ℓ ∈ T.layers, ∀ h, (ℓ.heads h).IsVanilla
 
 /-- Every head is a linear-attention head (vanilla or normalized). -/
-def IsLinear [Fintype D] [Fintype K] [DecidableEq K] [Fintype Vd]
-    (T : Transformer V D H K Vd Hid) : Prop :=
+def IsLinear (T : Transformer V D H K Vd Hid) : Prop :=
   ∀ ℓ ∈ T.layers, ∀ h, (ℓ.heads h).IsLinear
+
+theorem IsVanilla.isLinear {T : Transformer V D H K Vd Hid} (h : T.IsVanilla) : T.IsLinear := by
+  intro ℓ hℓ hd
+  have := h ℓ hℓ hd
+  cases hh : ℓ.heads hd with
+  | lin _ => trivial
+  | delta _ => rw [hh] at this; exact this
 
 variable [Fintype D] [Fintype H] [Fintype K] [DecidableEq K] [Fintype Vd] [Fintype Hid]
 

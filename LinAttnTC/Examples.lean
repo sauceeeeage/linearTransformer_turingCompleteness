@@ -1,4 +1,5 @@
 import LinAttnTC.Simulation.RouteA
+import LinAttnTC.Results.AnBn
 
 /-!
 # `#eval` sanity checks
@@ -104,5 +105,44 @@ def tfLabels {k : ℕ} [NeZero k] {L : Type} [FinEnum L] (M : CounterMachine k L
 /-- info: true -/
 #guard_msgs in
 #eval (List.range 6).all fun n => machineLabels copy 100 n == tfLabels copy 100 n
+
+/-! ### The one-pass recognizers (S7, D3)
+
+We evaluate the tabulated models, which are equal to the real ones (`toRecLMFast_eq`). -/
+
+/-- The S7 model's answer on `w`: its greedy next token after `bos :: w`. -/
+def eqAnswer (w : List AB) : TokR :=
+  (eqT.toRecLMFast (fun _ => true) (fun _ => false)).predict .bos (w.map encR)
+
+/-- The D3 model's answer on `w`. -/
+def anbnAnswer (w : List AB) : TokR :=
+  (anbnT.toRecLMFast (fun _ => true) (fun _ => false)).predict .bos (w.map encR)
+
+/-- Test strings: `ε, ab, ba, aabb, abab, aab, bbaa, aaabbb`. -/
+def tests : List (List AB) :=
+  [[], [.a, .b], [.b, .a], [.a, .a, .b, .b], [.a, .b, .a, .b], [.a, .a, .b],
+    [.b, .b, .a, .a], [.a, .a, .a, .b, .b, .b]]
+
+/-- info: [LinAttnTC.TokR.yes,
+ LinAttnTC.TokR.yes,
+ LinAttnTC.TokR.yes,
+ LinAttnTC.TokR.yes,
+ LinAttnTC.TokR.yes,
+ LinAttnTC.TokR.no,
+ LinAttnTC.TokR.yes,
+ LinAttnTC.TokR.yes] -/
+#guard_msgs in
+#eval tests.map eqAnswer
+
+/-- info: [LinAttnTC.TokR.yes,
+ LinAttnTC.TokR.yes,
+ LinAttnTC.TokR.no,
+ LinAttnTC.TokR.yes,
+ LinAttnTC.TokR.no,
+ LinAttnTC.TokR.no,
+ LinAttnTC.TokR.no,
+ LinAttnTC.TokR.yes] -/
+#guard_msgs in
+#eval tests.map anbnAnswer
 
 end LinAttnTC.Examples
