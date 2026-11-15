@@ -2,7 +2,7 @@
 
 This is the project guide for Claude Code and for me, the student. Claude Code loads it automatically at the start of every session; treat it as the plan of record. It records what we are proving, what is already decided, and the roadmap. Anything marked *Decided* changes only after asking me.
 
-**Current phase:** Phases 0–7 are proved and axiom-clean, including the unconditional D5 (via the `Minsky` sub-project). The definitions are Claude Code drafts that still need my review; see §11 "Awaiting my approval". Remaining: optional D6, Phase 8 (stretch), Phase 9 (write-ups). See §7.
+**Current phase:** Phases 0–7 are proved and axiom-clean, including the unconditional D5 and D6 (via the `Minsky` sub-project). The definitions are Claude Code drafts that still need my review; see §11 "Awaiting my approval". Remaining: Phase 8 (stretch), Phase 9 (write-ups). See §7.
 
 ---
 
@@ -306,7 +306,7 @@ The **MVP** is Phases 0–4 plus the conditional D5 (the first item of Phase 5).
 - [x] Then discharge the hypothesis. Done with our own compiler, as the sub-project `Minsky/` (see §5 and §11). LeanBF and CSLib are not used.
   - `LinAttnTC.D5_conditional` still takes Minsky's theorem as a hypothesis, so the main library can be read with a citation to Minsky (1967) instead.
   - `Minsky/Unconditional.lean` plugs `Minsky.minskyUniversality` into it and gives the unconditional `LinAttnTC.D5`.
-- [ ] Optional: D6.
+- [x] Optional: D6. Done: `Results/Halting.lean` (conditional) and `Minsky/Unconditional.lean` (unconditional). Stated as: for one fixed transformer, "decoding from `bos aⁿ` halts" is not a `ComputablePred` of `n`.
 
 **Phase 6: Route B (delta rule).** Check the §4.5 sketch on paper, then prove D7. Done: the sketch is correct (see §11), and D7 is proved in `Simulation/RouteB.lean`.
 

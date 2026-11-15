@@ -61,3 +61,7 @@ a sub-project, keep D5 conditional in the main library". Claude designed and wro
 - `Minsky/Universality.lean`: `machine`, `machine_computes`, `minskyUniversality`.
 - `Minsky/Unconditional.lean`: `LinAttnTC.D5`, `D5_delta`, `D5_normalized` and the axiom audit.
 - `Minsky/Examples.lean`: `#eval` tests.
+
+**D6 (halting is undecidable).** `LinAttnTC/Results/Halting.lean` (`universalFn`,
+`universalFn_dom_not_computable`, `D6_conditional` and its delta/normalized versions) and the
+unconditional `LinAttnTC.D6*` in `Minsky/Unconditional.lean`. Written by Claude.

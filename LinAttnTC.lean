@@ -13,5 +13,6 @@ import LinAttnTC.Results.Warmups
 import LinAttnTC.Results.Contrast
 import LinAttnTC.Results.AnBn
 import LinAttnTC.Results.Universality
+import LinAttnTC.Results.Halting
 import LinAttnTC.Statements
 import LinAttnTC.Examples

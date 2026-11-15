@@ -2,6 +2,7 @@ import LinAttnTC.Results.Warmups
 import LinAttnTC.Results.Contrast
 import LinAttnTC.Results.AnBn
 import LinAttnTC.Results.Universality
+import LinAttnTC.Results.Halting
 
 /-!
 # Every headline statement in one place
@@ -10,9 +11,9 @@ This file restates the results ladder of CLAUDE.md §6. Each statement is proved
 reference to the file where the real proof lives, so this file is the place to audit *what* is
 claimed; `#print axioms` at the bottom audits *how*.
 
-D5 appears here in its conditional form (Minsky's theorem is a hypothesis). The unconditional
-form `LinAttnTC.D5` is in the sub-project, in `Minsky/Unconditional.lean`, which also audits its
-axioms.
+D5 and D6 appear here in their conditional forms (Minsky's theorem is a hypothesis). The
+unconditional forms `LinAttnTC.D5` and `LinAttnTC.D6` are in the sub-project, in
+`Minsky/Unconditional.lean`, which also audits their axioms.
 
 To read a statement you need these definitions (and nothing else):
 
@@ -208,6 +209,18 @@ theorem D5_conditional_normalized (hMinsky : MinskyUniversality) (f : ℕ →. �
     (hf : Nat.Partrec f) : NormAttnComputable f :=
   LinAttnTC.D5_conditional_normalized hMinsky f hf
 
+/-- **D6, conditional on Minsky's theorem.** There is a fixed one-layer vanilla linear-attention
+transformer for which "does greedy decoding from `bos aⁿ` halt?" is not a computable predicate
+of `n`. -/
+theorem D6_conditional (hMinsky : MinskyUniversality) :
+    ∃ (V D H K Vd Hid : Type) (_ : FinEnum V) (_ : Fintype D) (_ : Fintype H) (_ : Fintype K)
+      (_ : DecidableEq K) (_ : Fintype Vd) (_ : Fintype Hid)
+      (T : Transformer V D H K Vd Hid) (stop isOut : V → Bool) (bos a : V),
+      T.IsVanilla ∧ T.layers.length = 1 ∧
+        ¬ ComputablePred fun n : ℕ =>
+          ((T.toRecLM stop isOut).run bos (List.replicate n a)).Dom :=
+  LinAttnTC.D6_conditional hMinsky
+
 end LinAttnTC.Statements
 
 /-! ## Axiom audit
@@ -295,5 +308,8 @@ open LinAttnTC.Statements
 
 /-- info: 'LinAttnTC.Statements.D5_conditional_normalized' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in #print axioms D5_conditional_normalized
+
+/-- info: 'LinAttnTC.Statements.D6_conditional' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms D6_conditional
 
 end Audit
