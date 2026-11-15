@@ -46,3 +46,18 @@ approves definitions and statements (CLAUDE.md §2).
   the CLAUDE.md §4.5 sketch on paper first, then wrote the construction and proof.
 - `Results/Universality.lean`: `DeltaComputable`, `NormAttnComputable` and their conditional
   universality theorems. `Statements.lean`: D7, D8 and their axiom audit.
+
+**S7 non-regularity, README.** `eqLang_not_regular` (pumping lemma) in `Results/AnBn.lean`.
+
+**Phase 5 (Minsky's theorem), as the sub-project `Minsky/`.** The student chose "own compiler as
+a sub-project, keep D5 conditional in the main library". Claude designed and wrote all of it:
+- `Minsky/Prog.lean`: the structured language, `Exec`, determinism, the macros `clear`,
+  `transfer`, `copy`, `clearBlock`.
+- `Minsky/Partrec.lean`: the calling convention (`Frame`, `Spec`, `TSpec`), the programs
+  `zeroProg`, `succProg`, `getProg`, `compProg`, `precProg`, `rfindProg`, their correctness, and
+  `exists_spec_of_partrec'`.
+- `Minsky/Flatten.lean`: program points `Pt`, `entry`, `code`, `reaches_of_exec`,
+  `exec_of_stepsTo`.
+- `Minsky/Universality.lean`: `machine`, `machine_computes`, `minskyUniversality`.
+- `Minsky/Unconditional.lean`: `LinAttnTC.D5`, `D5_delta`, `D5_normalized` and the axiom audit.
+- `Minsky/Examples.lean`: `#eval` tests.

@@ -83,16 +83,25 @@ theorem tspec_of_spec {n : ℕ} {cmp : (Fin n → ℕ) → ℕ → ℕ → Prog}
 
 /-! ## Zero, successor, projections -/
 
-theorem tspec_zero : TSpec (fun (_ : Fin 0 → ℕ) _ _ => Prog.skip) (fun _ => 0) := by
+/-- The program for the constant `0` (the output register is already `0`). -/
+def zeroProg : (Fin 0 → ℕ) → ℕ → ℕ → Prog := fun _ _ _ => .skip
+
+/-- The program for the successor function. -/
+def succProg : (Fin 1 → ℕ) → ℕ → ℕ → Prog := fun args out free =>
+  copy (args 0) out free ;; .inc out
+
+/-- The program for the `i`-th projection. -/
+def getProg {n : ℕ} (i : Fin n) : (Fin n → ℕ) → ℕ → ℕ → Prog := fun args out free =>
+  copy (args i) out free
+
+theorem tspec_zero : TSpec zeroProg (fun _ => 0) := by
   intro args out free σ hF
   refine (Exec.skip σ).cast ?_
   have := Function.update_eq_self out σ
   rw [hF.out_zero] at this
   exact this.symm
 
-theorem tspec_succ :
-    TSpec (fun (args : Fin 1 → ℕ) out free => copy (args 0) out free ;; .inc out)
-      (fun v => Nat.succ v.head) := by
+theorem tspec_succ : TSpec succProg (fun v => Nat.succ v.head) := by
   intro args out free σ hF
   refine .seq (exec_copy (hF.args_ne 0) (ne_of_lt (hF.args_lt 0)) (ne_of_lt hF.out_lt) σ
     hF.out_zero (hF.free_zero free le_rfl)) ?_
@@ -101,8 +110,7 @@ theorem tspec_succ :
   rw [argv_head]
   store_eq
 
-theorem tspec_get {n : ℕ} (i : Fin n) :
-    TSpec (fun (args : Fin n → ℕ) out free => copy (args i) out free) (fun v => v.get i) := by
+theorem tspec_get {n : ℕ} (i : Fin n) : TSpec (getProg i) (fun v => v.get i) := by
   intro args out free σ hF
   refine (exec_copy (hF.args_ne i) (ne_of_lt (hF.args_lt i)) (ne_of_lt hF.out_lt) σ
     hF.out_zero (hF.free_zero free le_rfl)).cast ?_

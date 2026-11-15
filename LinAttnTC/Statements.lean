@@ -10,6 +10,10 @@ This file restates the results ladder of CLAUDE.md §6. Each statement is proved
 reference to the file where the real proof lives, so this file is the place to audit *what* is
 claimed; `#print axioms` at the bottom audits *how*.
 
+D5 appears here in its conditional form (Minsky's theorem is a hypothesis). The unconditional
+form `LinAttnTC.D5` is in the sub-project, in `Minsky/Unconditional.lean`, which also audits its
+axioms.
+
 To read a statement you need these definitions (and nothing else):
 
 * `Basic.lean`: `relu`, `gate`, `tent`, `StrictWinner`, `argmax`.

@@ -2,7 +2,7 @@
 
 This is the project guide for Claude Code and for me, the student. Claude Code loads it automatically at the start of every session; treat it as the plan of record. It records what we are proving, what is already decided, and the roadmap. Anything marked *Decided* changes only after asking me.
 
-**Current phase:** MVP built, plus Routes B and C (Phases 0–4, 6, 7 and the conditional D5 are proved and axiom-clean). The Phase 1 definitions are Claude Code drafts that still need my review; see §11 "Awaiting my approval". Remaining: Phase 5 (discharge Minsky). See §7.
+**Current phase:** Phases 0–7 are proved and axiom-clean, including the unconditional D5 (via the `Minsky` sub-project). The definitions are Claude Code drafts that still need my review; see §11 "Awaiting my approval". Remaining: optional D6, Phase 8 (stretch), Phase 9 (write-ups). See §7.
 
 ---
 
@@ -232,6 +232,20 @@ Scratch/
 CLAUDE.md
 ```
 
+Files added since this sketch: `Simulation/Scoring.lean` (shared by Routes B and C), `Examples.lean`, and the sub-project below.
+
+**Sub-project `Minsky/`** (a second `lean_lib` in the same package). It proves Minsky's theorem with our own compiler. `LinAttnTC` does not import it.
+
+```
+Minsky/
+  Prog.lean            structured counter programs (skip, inc, ;;, loop), big-step semantics, macros
+  Partrec.lean         Mathlib's Nat.Partrec' compiles to programs (calling convention Spec)
+  Flatten.lean         programs compile to flat counter machines (both directions)
+  Universality.lean    minskyUniversality : LinAttnTC.MinskyUniversality
+  Unconditional.lean   the plug-in: LinAttnTC.D5, D5_delta, D5_normalized, with axiom audit
+  Examples.lean        #eval tests of the compiled machines
+```
+
 ## 6. Results ladder: the partial results for the professor
 
 **Status key:**
@@ -289,9 +303,9 @@ The **MVP** is Phases 0–4 plus the conditional D5 (the first item of Phase 5).
 
 **Phase 5: universality (D5)**
 - [x] Do the conditional version first. Assume, as an explicit hypothesis, that every `Nat.Partrec` f has a counter machine computing it, and derive D5. This is quick. (`MinskyUniversality`, `D5_conditional`.)
-- [ ] Then discharge the hypothesis.
-  - If LeanBF is a go: use it, plus an adapter to our machine and I/O conventions. The adapter adds an output loop that decrements the result register and emits once per decrement.
-  - If not: use CSLib's URM (first check whether CSLib proves Partrec ⊆ URM), plus our own URM → counter-machine compiler.
+- [x] Then discharge the hypothesis. Done with our own compiler, as the sub-project `Minsky/` (see §5 and §11). LeanBF and CSLib are not used.
+  - `LinAttnTC.D5_conditional` still takes Minsky's theorem as a hypothesis, so the main library can be read with a citation to Minsky (1967) instead.
+  - `Minsky/Unconditional.lean` plugs `Minsky.minskyUniversality` into it and gives the unconditional `LinAttnTC.D5`.
 - [ ] Optional: D6.
 
 **Phase 6: Route B (delta rule).** Check the §4.5 sketch on paper, then prove D7. Done: the sketch is correct (see §11), and D7 is proved in `Simulation/RouteB.lean`.
@@ -397,8 +411,18 @@ Places where the draft differs from the sketch in §4–§5:
 - **Gap to our `MinskyUniversality`:** (1) port to v4.33.0; (2) restate the search loop with its output; (3) adapter from its `List Instruction` / `ℕ`-indexed registers to our `CounterMachine k L`; (4) input convention (it expects `Nat.pair c n`, we give `n`); (5) the output loop.
 - **Recommendation: no-go as a dependency, go as a reference.** The alternative is our own compiler from Mathlib's `Nat.Partrec'` (zero, succ, projections, composition, primitive recursion, μ) to our counter machines, which avoids pairing and Gödel numbering entirely because we allow any number of counters. Decision is mine.
 
+**Decided (2026-11-15, second session)**
+- **LeanBF: no-go as a dependency.** I chose: write our own compiler as a sub-project, *and* keep D5 conditional on Minsky's theorem in the main library, so that either reading is available.
+- **How Minsky's theorem is proved** (`Minsky/`, about 1,300 lines):
+  - Source: Mathlib's `Nat.Partrec'` (zero, successor, projections, composition, primitive recursion, `rfind`). Link to `Nat.Partrec`: `Nat.Partrec'.part_iff₁` and `Partrec.nat_iff`.
+  - Intermediate language: structured programs `skip | inc r | p ;; q | loop r p` over registers named by `ℕ`, with an inductive big-step semantics `Exec`.
+  - Calling convention `Spec`: arguments are read non-destructively, the output register and all registers `≥ free` start at `0`, scratch is cleared afterwards, and "the program terminates in σ′ **iff** f is defined with value y and σ′ = σ[out ↦ y]". The iff covers divergence.
+  - Flattening: labels are the program points `Pt p` (a sum type that mirrors the syntax tree), so there is no address arithmetic. Proved in both directions (`reaches_of_exec`, `exec_of_stepsTo`).
+  - The final machine appends an output loop: `while r₁ ≠ 0 do (r₁ := r₁ − 1; out)`.
+  - No pairing function and no Gödel numbering anywhere: programs just use more registers.
+- **GitHub.** Private repo: https://github.com/sauceeeeage/linearTransformer_turingCompleteness
+
 **Pending**
-- LeanBF go/no-go: see the audit above.
 - The output convention. The default is `emit` tokens; the fallback is reading the output counter at the stop step.
 
 **Open**
