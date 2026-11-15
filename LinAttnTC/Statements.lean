@@ -100,6 +100,11 @@ theorem S7 : eqT.IsVanilla ∧ eqT.layers.length = 1 ∧
     (eqT.toRecLM (fun _ => true) (fun _ => false)).Recognizes .bos .yes encR eqLang :=
   ⟨eqT_isVanilla, rfl, eqT_recognizes⟩
 
+/-- **S7, continued.** That language is not regular. So, by D2, the S7 model has infinitely many
+reachable states: it really uses unbounded precision. -/
+theorem S7_not_regular : ¬ eqLang.IsRegular :=
+  eqLang_not_regular
+
 /-! ## Deeper results -/
 
 /-- **D1.** A delta-rule RAM (`α = β = 1`, one-hot keys, values from a finite set) has finitely
@@ -238,6 +243,9 @@ open LinAttnTC.Statements
 
 /-- info: 'LinAttnTC.Statements.S7' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in #print axioms S7
+
+/-- info: 'LinAttnTC.Statements.S7_not_regular' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms S7_not_regular
 
 /-- info: 'LinAttnTC.Statements.D1' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in #print axioms D1

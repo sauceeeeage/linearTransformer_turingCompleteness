@@ -285,6 +285,50 @@ theorem layerPairs_out (m : LayerMem Unit Unit AB) (τ : TokR) (A B P : ℚ)
 /-- The language of strings with as many `a`s as `b`s. It is not regular. -/
 def eqLang : Language AB := {w | w.count .a = w.count .b}
 
+/-- `{w : #a(w) = #b(w)}` is not a regular language (pumping lemma). Together with D2 this shows
+that the S7 model has infinitely many reachable states: it needs unbounded precision. -/
+theorem eqLang_not_regular : ¬ eqLang.IsRegular := by
+  rintro ⟨σ, _, A, hA⟩
+  have hx : List.replicate (Fintype.card σ) AB.a ++ List.replicate (Fintype.card σ) AB.b
+      ∈ A.accepts := by
+    rw [hA]
+    show (List.replicate (Fintype.card σ) AB.a ++ List.replicate (Fintype.card σ) AB.b).count .a
+      = (List.replicate (Fintype.card σ) AB.a ++ List.replicate (Fintype.card σ) AB.b).count .b
+    simp [List.count_append, List.count_replicate]
+  obtain ⟨a, b, c, hxabc, hlen, hb, hpump⟩ := A.pumping_lemma hx (by simp)
+  -- `a ++ b` lies inside the block of `a`s
+  have hR : List.take (a.length + b.length) (a ++ b ++ c) = a ++ b := List.take_left' (by simp)
+  have hL : List.take (a.length + b.length)
+      (List.replicate (Fintype.card σ) AB.a ++ List.replicate (Fintype.card σ) AB.b)
+      = List.replicate (a.length + b.length) AB.a := by
+    rw [List.take_append_of_le_length (by simpa using hlen), List.take_replicate,
+      Nat.min_eq_left hlen]
+  have hab : a ++ b = List.replicate (a.length + b.length) AB.a := by rw [← hR, ← hxabc, hL]
+  have hall : ∀ y ∈ b, y = AB.a := fun y hy =>
+    List.eq_of_mem_replicate (hab ▸ List.mem_append_right a hy)
+  have hbb : b.count AB.b = 0 := by
+    rw [List.count_eq_zero]
+    intro hmem
+    exact absurd (hall _ hmem) (by decide)
+  have hba : 0 < b.count AB.a := by
+    cases b with
+    | nil => exact absurd rfl hb
+    | cons y t => rw [hall y (by simp)]; simp
+  -- the original word and the pumped word are both accepted
+  have h1 : (a ++ b ++ c).count .a = (a ++ b ++ c).count .b := by
+    have : a ++ b ++ c ∈ eqLang := by rw [← hA, ← hxabc]; exact hx
+    exact this
+  have h2 : (a ++ (b ++ b) ++ c).count .a = (a ++ (b ++ b) ++ c).count .b := by
+    have : a ++ (b ++ b) ++ c ∈ eqLang := by
+      rw [← hA]
+      refine hpump (Language.append_mem_mul (Language.append_mem_mul rfl ?_) rfl)
+      refine Language.mem_kstar.mpr ⟨[b, b], by simp, fun y hy => ?_⟩
+      have hy' : y = b := by simpa using hy
+      rw [hy']; rfl
+    exact this
+  simp only [List.count_append] at h1 h2
+  omega
+
 /-- The state of the S7 model after reading `bos :: w`: the attention state holds the counts. -/
 theorem eqLM_read (w : List AB) :
     ∃ (m : LayerMem Unit Unit AB) (τ : TokR), (eqLM.read (.bos :: w.map encR)).1 = [m] ∧
