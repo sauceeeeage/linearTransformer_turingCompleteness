@@ -6,6 +6,9 @@ import LinAttnTC.Model.Transformer
 import LinAttnTC.Machine.Counter
 import LinAttnTC.Simulation.Interface
 import LinAttnTC.Simulation.RouteA
+import LinAttnTC.Simulation.Scoring
+import LinAttnTC.Simulation.RouteB
+import LinAttnTC.Simulation.RouteC
 import LinAttnTC.Results.Warmups
 import LinAttnTC.Results.Contrast
 import LinAttnTC.Results.AnBn

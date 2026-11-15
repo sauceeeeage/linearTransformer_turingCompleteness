@@ -69,16 +69,6 @@ theorem Head.write_of_isLinear {hd : Head D K Vd} (h : hd.IsLinear) (m : HeadMem
 
 variable (T : Transformer V D H K Vd Hid) (stop isOut : V → Bool)
 
-/-- In a one-layer model, feeding a token replaces the memory by the layer's new memory, and the
-output vector is a function of the *new* memory and the token alone. -/
-theorem oneLayer_feed {ℓ : Layer D H K Vd Hid} (hT : T.layers = [ℓ])
-    (s : (T.toRecLM stop isOut).State) (τ : V) :
-    (T.toRecLM stop isOut).feed s τ
-      = ([(ℓ.forward (s.1.headD 0) (T.embed τ)).1],
-          ℓ.attend (ℓ.forward (s.1.headD 0) (T.embed τ)).1 (T.embed τ)
-            + ℓ.ffn.apply (ℓ.attend (ℓ.forward (s.1.headD 0) (T.embed τ)).1 (T.embed τ))) := by
-  simp [Transformer.toRecLM, Transformer.forward, hT, stackForward, Layer.forward]
-
 /-- The memory of a one-layer linear model after reading the tokens `p` from memory `m`:
 each head has accumulated the sum of `v kᵀ` and the sum of `k` over the tokens. -/
 theorem oneLayer_feedAll_mem {ℓ : Layer D H K Vd Hid} (hT : T.layers = [ℓ])
@@ -92,7 +82,7 @@ theorem oneLayer_feedAll_mem {ℓ : Layer D H K Vd Hid} (hT : T.layers = [ℓ])
   | nil => simp [hs]
   | cons τ p ih =>
     have hℓ : ∀ h, (ℓ.heads h).IsLinear := hlin ℓ (by simp [hT])
-    rw [RecLM.feedAll_cons, ih _ _ (by rw [oneLayer_feed T stop isOut hT])]
+    rw [RecLM.feedAll_cons, ih _ _ (by rw [T.oneLayer_feed stop isOut hT])]
     congr 1
     funext h
     simp only [hs, List.headD_cons, Layer.forward, Head.write_of_isLinear (hℓ h), List.map_cons,
@@ -120,8 +110,8 @@ theorem oneLayer_read_perm {ℓ : Layer D H K Vd Hid} (hT : T.layers = [ℓ]) (h
     (T.toRecLM stop isOut).read (p₁ ++ [τ]) = (T.toRecLM stop isOut).read (p₂ ++ [τ]) := by
   have hmem := oneLayer_mem_perm T stop isOut hT hlin (hp.append_right [τ])
   rw [RecLM.read_concat, RecLM.read_concat] at hmem ⊢
-  rw [oneLayer_feed T stop isOut hT] at hmem ⊢
-  rw [oneLayer_feed T stop isOut hT] at hmem ⊢
+  rw [T.oneLayer_feed stop isOut hT] at hmem ⊢
+  rw [T.oneLayer_feed stop isOut hT] at hmem ⊢
   simp only [List.cons.injEq, and_true] at hmem
   rw [hmem]
 

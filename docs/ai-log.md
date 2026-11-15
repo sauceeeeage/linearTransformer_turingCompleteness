@@ -35,3 +35,14 @@ Record of substantial AI-assisted work, for the course write-up's AI-use disclos
 
 All statements, definitions and proofs above were drafted by Claude; the student reviews and
 approves definitions and statements (CLAUDE.md §2).
+
+## 2026-11-15 (second session) — Claude Code (Claude Fable 5.2)
+
+**Phases 6 and 7 (Routes B and C).**
+- `Simulation/Scoring.lean`: the shared scoring layer (`DimG`, `ffnG`, `unembedG`,
+  `score_strictWinner`, `decideG`).
+- `Simulation/RouteC.lean`: `compileC` (one normalized head) and the proof of D8.
+- `Simulation/RouteB.lean`: `compileB` (two delta-rule heads) and the proof of D7. Claude checked
+  the CLAUDE.md §4.5 sketch on paper first, then wrote the construction and proof.
+- `Results/Universality.lean`: `DeltaComputable`, `NormAttnComputable` and their conditional
+  universality theorems. `Statements.lean`: D7, D8 and their axiom audit.

@@ -19,9 +19,12 @@ To read a statement you need these definitions (and nothing else):
 * `Machine/Counter.lean`: `CounterMachine`, `CounterMachine.step`, `CounterMachine.run`.
 * `Simulation/Interface.lean`: the tokens `Tok`, the relation `SimRel`.
 * `Simulation/RouteA.lean`: the compiler `compileA` and the representation `RepA`.
+* `Simulation/Scoring.lean`, `RouteB.lean`, `RouteC.lean`: the compilers `compileB` (delta rule)
+  and `compileC` (normalized), with `RepB`, `RepC`.
 * `Results/Contrast.lean`: `RecLM.Recognizes`, `anbn`, `RamReachable`.
 * `Results/AnBn.lean`: the models `eqT`, `anbnT` and the language `eqLang`.
-* `Results/Universality.lean`: `CounterComputable`, `LinAttnComputable`, `MinskyUniversality`.
+* `Results/Universality.lean`: `CounterComputable`, `LinAttnComputable`, `DeltaComputable`,
+  `NormAttnComputable`, `MinskyUniversality`.
 -/
 
 namespace LinAttnTC.Statements
@@ -133,13 +136,48 @@ theorem D4_step (M : CounterMachine k L) :
 `compileA M` halts exactly when `M` halts on input `n`, and then the number of `emit` tokens it
 generated equals the output of `M`. -/
 theorem D4_run (M : CounterMachine k L) (n : ℕ) :
-    ((compileA M).toRecLM (stopA M) isOutA).run .bos (List.replicate n .a) = M.run n :=
+    ((compileA M).toRecLM (M.stopTok) outTok).run .bos (List.replicate n .a) = M.run n :=
   routeA_run M n
 
 /-- `compileA M` really is a one-layer vanilla linear-attention transformer. -/
 theorem D4_shape (M : CounterMachine k L) :
     (compileA M).IsVanilla ∧ (compileA M).layers.length = 1 :=
   ⟨compileA_isVanilla M, rfl⟩
+
+/-- **D7 (Route B: the delta rule), run form.** For every counter machine `M`, the one-layer,
+two-head delta-rule transformer `compileB M` (decay gate `α = 1`, write strength `β ∈ {0, ½}`)
+halts on the prompt `bos aⁿ` exactly when `M` halts on `n`, with the same output. -/
+theorem D7_run (M : CounterMachine k L) (n : ℕ) :
+    ((compileB M).toRecLM M.stopTok outTok).run .bos (List.replicate n .a) = M.run n :=
+  routeB_run M n
+
+/-- **D7, step form.** One machine step is one generated token. -/
+theorem D7_step (M : CounterMachine k L) :
+    StateTransition.Respects M.step (lmB M).step (SimRel M (lmB M) (RepB M)) :=
+  routeB_respects M
+
+/-- `compileB M` really is a one-layer transformer all of whose heads are delta-rule heads. -/
+theorem D7_shape (M : CounterMachine k L) :
+    (compileB M).IsDelta ∧ (compileB M).layers.length = 1 :=
+  ⟨compileB_isDelta M, rfl⟩
+
+/-- **D8 (Route C: normalized linear attention), run form.** For every counter machine `M`, the
+one-layer, one-head *normalized* linear-attention transformer `compileC M` halts on the prompt
+`bos aⁿ` exactly when `M` halts on `n`, with the same output. -/
+theorem D8_run (M : CounterMachine k L) (n : ℕ) :
+    ((compileC M).toRecLM M.stopTok outTok).run .bos (List.replicate n .a) = M.run n :=
+  routeC_run M n
+
+/-- **D8, step form.** One machine step is one generated token. -/
+theorem D8_step (M : CounterMachine k L) :
+    StateTransition.Respects M.step (lmC M).step (SimRel M (lmC M) (RepC M)) :=
+  routeC_respects M
+
+/-- `compileC M` really is a one-layer transformer all of whose heads are normalized linear
+attention. -/
+theorem D8_shape (M : CounterMachine k L) :
+    (compileC M).IsNormalized ∧ (compileC M).layers.length = 1 :=
+  ⟨compileC_isNormalized M, rfl⟩
 
 end Main
 
@@ -150,6 +188,16 @@ and output. -/
 theorem D5_conditional (hMinsky : MinskyUniversality) (f : ℕ →. ℕ) (hf : Nat.Partrec f) :
     LinAttnComputable f :=
   LinAttnTC.D5_conditional hMinsky f hf
+
+/-- **D5 for the delta rule, conditional on Minsky's theorem.** -/
+theorem D5_conditional_delta (hMinsky : MinskyUniversality) (f : ℕ →. ℕ) (hf : Nat.Partrec f) :
+    DeltaComputable f :=
+  LinAttnTC.D5_conditional_delta hMinsky f hf
+
+/-- **D5 for normalized linear attention, conditional on Minsky's theorem.** -/
+theorem D5_conditional_normalized (hMinsky : MinskyUniversality) (f : ℕ →. ℕ)
+    (hf : Nat.Partrec f) : NormAttnComputable f :=
+  LinAttnTC.D5_conditional_normalized hMinsky f hf
 
 end LinAttnTC.Statements
 
@@ -211,5 +259,29 @@ open LinAttnTC.Statements
 
 /-- info: 'LinAttnTC.Statements.D5_conditional' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in #print axioms D5_conditional
+
+/-- info: 'LinAttnTC.Statements.D7_run' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms D7_run
+
+/-- info: 'LinAttnTC.Statements.D7_step' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms D7_step
+
+/-- info: 'LinAttnTC.Statements.D7_shape' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms D7_shape
+
+/-- info: 'LinAttnTC.Statements.D8_run' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms D8_run
+
+/-- info: 'LinAttnTC.Statements.D8_step' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms D8_step
+
+/-- info: 'LinAttnTC.Statements.D8_shape' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms D8_shape
+
+/-- info: 'LinAttnTC.Statements.D5_conditional_delta' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms D5_conditional_delta
+
+/-- info: 'LinAttnTC.Statements.D5_conditional_normalized' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms D5_conditional_normalized
 
 end Audit

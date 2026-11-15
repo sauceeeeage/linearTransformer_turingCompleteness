@@ -2,7 +2,7 @@
 
 This is the project guide for Claude Code and for me, the student. Claude Code loads it automatically at the start of every session; treat it as the plan of record. It records what we are proving, what is already decided, and the roadmap. Anything marked *Decided* changes only after asking me.
 
-**Current phase:** MVP built (Phases 0–4 and the conditional D5 are proved and axiom-clean). The Phase 1 definitions are Claude Code drafts that still need my review; see §11 "Awaiting my approval". Next: Phase 5 (discharge Minsky), then Routes B and C. See §7.
+**Current phase:** MVP built, plus Routes B and C (Phases 0–4, 6, 7 and the conditional D5 are proved and axiom-clean). The Phase 1 definitions are Claude Code drafts that still need my review; see §11 "Awaiting my approval". Remaining: Phase 5 (discharge Minsky). See §7.
 
 ---
 
@@ -294,9 +294,9 @@ The **MVP** is Phases 0–4 plus the conditional D5 (the first item of Phase 5).
   - If not: use CSLib's URM (first check whether CSLib proves Partrec ⊆ URM), plus our own URM → counter-machine compiler.
 - [ ] Optional: D6.
 
-**Phase 6: Route B (delta rule).** Check the §4.5 sketch on paper, then prove D7.
+**Phase 6: Route B (delta rule).** Check the §4.5 sketch on paper, then prove D7. Done: the sketch is correct (see §11), and D7 is proved in `Simulation/RouteB.lean`.
 
-**Phase 7: Route C (normalized).** D8.
+**Phase 7: Route C (normalized).** D8. Done, in `Simulation/RouteC.lean`.
 
 **Phase 8: stretch and open questions**
 - The delta rule with α < 1.
@@ -379,6 +379,16 @@ Places where the draft differs from the sketch in §4–§5:
 - **D1** is stated for the attention state (`RamReachable`), and D2 for any `RecLM` with finitely many reachable states. There is no end-to-end "this delta-rule transformer is a DFA" theorem yet.
 - **Fast `#eval`.** `Transformer.toRecLMFast` tabulates vectors into arrays and is proved equal to `toRecLM` (`toRecLMFast_eq`). No proof depends on it.
 
+**Routes B and C (2026-11-15)**
+- **Route B is valid.** The §4.5 sketch checks out and is now a theorem (`routeB_run`, `routeB_respects`; D7 in `Statements.lean`). Details of what was built:
+  - One layer, two `DeltaHead`s (`headUp`, `headDn`), decay gate `α = 1` (constant gate), write gate `β = clamp01(½ · [op is inc])` (resp. `dec`): so `β = ½` when the head writes and `β = 0` otherwise, as in the sketch. Keys are one-hot, values are `1`.
+  - Invariant: `up_r = 1 − 2^(−a_r)`, `down_r = 1 − 2^(−b_r)`, `a_r = c_r + b_r`.
+  - Decision value `d = (3/2)·up_r − down_r − 1/2`. `decB_bounds` proves `d < 0` iff `c_r = 0`, and `|d| ≤ 2`. The lower bound when `c_r > 0` is `d ≥ ¼·2^(−b_r)` (the sketch's `½·2^(−a_r)` is also true).
+- **Route C** is a theorem too (`routeC_run`; D8). One normalized head, value dimension `Fin k ⊕ Unit` (counters plus the `bos` flag). The FFN, not the query, selects the tested counter, since the constant query reads the whole state.
+- **Shared scoring layer** (`Simulation/Scoring.lean`): `DimG`, `ffnG`, `unembedG`, `score_strictWinner`, `decideG`. This is the §4.4 trick, proved once and used by both B and C.
+- Both are also packaged as `DeltaComputable` / `NormAttnComputable` with conditional universality theorems.
+- Still open, as before: whether Route B is already known somewhere; `α < 1`.
+
 **LeanBF audit (Phase 0)**
 - **License:** Apache-2.0 (relicensed in commit `60859a1`). Fine to vendor with attribution.
 - **Source hygiene:** no `sorry`, `axiom`, `native_decide`, `implemented_by` or custom elaborators in `LeanBF/`. About 16k lines.
@@ -390,7 +400,6 @@ Places where the draft differs from the sketch in §4–§5:
 **Pending**
 - LeanBF go/no-go: see the audit above.
 - The output convention. The default is `emit` tokens; the fallback is reading the output counter at the stop step.
-- Whether Route B is valid (Phase 6).
 
 **Open**
 - The delta rule with α < 1.

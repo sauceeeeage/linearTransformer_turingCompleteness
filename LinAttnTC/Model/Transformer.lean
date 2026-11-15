@@ -46,6 +46,16 @@ def IsLinear : Head D K Vd → Prop
   | lin _ => True
   | delta _ => False
 
+/-- The head is a normalized (Katharopoulos-style) linear-attention head. -/
+def IsNormalized : Head D K Vd → Prop
+  | lin h => h.normalized = true
+  | delta _ => False
+
+/-- The head is a delta-rule head. -/
+def IsDelta : Head D K Vd → Prop
+  | lin _ => False
+  | delta _ => True
+
 variable [Fintype D] [Fintype K] [DecidableEq K] [Fintype Vd]
 
 /-- Write the current position into the head's memory. -/
@@ -145,6 +155,14 @@ def IsVanilla (T : Transformer V D H K Vd Hid) : Prop :=
 def IsLinear (T : Transformer V D H K Vd Hid) : Prop :=
   ∀ ℓ ∈ T.layers, ∀ h, (ℓ.heads h).IsLinear
 
+/-- Every head is a normalized linear-attention head. -/
+def IsNormalized (T : Transformer V D H K Vd Hid) : Prop :=
+  ∀ ℓ ∈ T.layers, ∀ h, (ℓ.heads h).IsNormalized
+
+/-- Every head is a delta-rule head. -/
+def IsDelta (T : Transformer V D H K Vd Hid) : Prop :=
+  ∀ ℓ ∈ T.layers, ∀ h, (ℓ.heads h).IsDelta
+
 theorem IsVanilla.isLinear {T : Transformer V D H K Vd Hid} (h : T.IsVanilla) : T.IsLinear := by
   intro ℓ hℓ hd
   have := h ℓ hℓ hd
@@ -183,6 +201,17 @@ vector, only at the attention memory and the new (discrete) token. -/
 theorem feed_out_irrelevant (T : Transformer V D H K Vd Hid) (stop isOut : V → Bool)
     (m : T.Mem) (x x' : Vec D) (τ : V) :
     (T.toRecLM stop isOut).feed (m, x) τ = (T.toRecLM stop isOut).feed (m, x') τ := rfl
+
+/-- In a one-layer model, feeding a token replaces the memory by the layer's new memory, and the
+output vector is a function of the *new* memory and the token alone. -/
+theorem oneLayer_feed (T : Transformer V D H K Vd Hid) (stop isOut : V → Bool)
+    {ℓ : Layer D H K Vd Hid} (hT : T.layers = [ℓ])
+    (s : (T.toRecLM stop isOut).State) (τ : V) :
+    (T.toRecLM stop isOut).feed s τ
+      = ([(ℓ.forward (s.1.headD 0) (T.embed τ)).1],
+          ℓ.attend (ℓ.forward (s.1.headD 0) (T.embed τ)).1 (T.embed τ)
+            + ℓ.ffn.apply (ℓ.attend (ℓ.forward (s.1.headD 0) (T.embed τ)).1 (T.embed τ))) := by
+  simp [Transformer.toRecLM, Transformer.forward, hT, stackForward, Layer.forward]
 
 end Transformer
 

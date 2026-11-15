@@ -81,82 +81,6 @@ theorem sum_eq [Fintype L] (f : DimA k L → ℚ) :
 
 end DimA
 
-/-! ## Helper functions on instructions and ops -/
-
-/-- The counter tested by an instruction, if any. -/
-def Instr.test : Instr k L → Option (Fin k)
-  | .jzdec r _ _ => some r
-  | _ => none
-
-/-- The instruction is `halt`. -/
-def Instr.isHalt : Instr k L → Bool
-  | .halt => true
-  | _ => false
-
-theorem Instr.isHalt_iff (i : Instr k L) : i.isHalt = true ↔ i = .halt := by
-  cases i <;> simp [Instr.isHalt]
-
-namespace Op
-
-/-- The key of an op: the one-hot vector of the counter it touches (zero if none). -/
-def key : Op k → Fin k → ℚ
-  | inc r, r' => if r = r' then 1 else 0
-  | dec r, r' => if r = r' then 1 else 0
-  | _, _ => 0
-
-/-- The value of an op: `+1` for `inc`, `−1` for `dec`, `0` otherwise. -/
-def sign : Op k → ℚ
-  | inc _ => 1
-  | dec _ => -1
-  | _ => 0
-
-/-- Applying a legal op adds `sign * key` to the counters. This is the only place where the
-truncated subtraction on `ℕ` meets the subtraction on `ℚ`. -/
-theorem apply_cast (op : Op k) (c : Fin k → ℕ) (h : op.Legal c) (r : Fin k) :
-    ((op.apply c r : ℕ) : ℚ) = c r + op.sign * op.key r := by
-  cases op with
-  | noop => simp [apply, sign]
-  | emit => simp [apply, sign]
-  | inc r' =>
-    by_cases hr : r' = r
-    · subst hr; simp [apply, sign, key]
-    · simp [apply, sign, key, hr, Function.update_of_ne (Ne.symm hr)]
-  | dec r' =>
-    by_cases hr : r' = r
-    · subst hr
-      have h' : 1 ≤ c r' := h
-      simp only [apply, sign, key, Function.update_self, if_true]
-      push_cast [Nat.cast_sub h']
-      ring
-    · simp [apply, sign, key, hr, Function.update_of_ne (Ne.symm hr)]
-
-end Op
-
-namespace CounterMachine
-
-/-- The value of the counter tested at label `ℓ` (`0` if the instruction there tests nothing). -/
-def testVal (M : CounterMachine k L) (ℓ : L) (c : Fin k → ℕ) : ℕ :=
-  match (M.prog ℓ).test with
-  | some r => c r
-  | none => 0
-
-/-- The token for the move out of label `ℓ`, given whether the tested counter is zero. -/
-def moveTok (M : CounterMachine k L) (ℓ : L) (isZero : Bool) : Option (Tok k L) :=
-  match M.prog ℓ with
-  | .inc r ℓ' => some (.step ℓ' (.inc r))
-  | .jzdec r z p => if isZero then some (.step z .noop) else some (.step p (.dec r))
-  | .out ℓ' => some (.step ℓ' .emit)
-  | .halt => none
-
-theorem nextTok_eq_moveTok (M : CounterMachine k L) (ℓ : L) (c : Fin k → ℕ) :
-    M.nextTok ℓ c = M.moveTok ℓ (decide (M.testVal ℓ c = 0)) := by
-  unfold nextTok moveTok testVal
-  cases M.prog ℓ with
-  | jzdec r z p => by_cases h : c r = 0 <;> simp [Instr.test, h]
-  | _ => rfl
-
-end CounterMachine
-
 /-! ## The compiler -/
 
 section Compile
@@ -225,17 +149,11 @@ def compileA : Transformer (Tok k L) (DimA k L) Unit (Fin k) Unit L where
   layers := [layerA M]
   unembed := unembedA M
 
-/-- Stop tokens: those standing at a `halt` instruction. -/
-def stopA (τ : Tok k L) : Bool := (M.prog (τ.label M.start)).isHalt
-
-/-- Output tokens: those whose op is `emit`. -/
-def isOutA (τ : Tok k L) : Bool := τ.op.isEmit
-
 /-- The Route-A transformer as a language model with its decoding convention. -/
-def lmA : RecLM (Tok k L) := (compileA M).toRecLM (stopA M) isOutA
+def lmA : RecLM (Tok k L) := (compileA M).toRecLM (M.stopTok) outTok
 
 /-- `lmA` with tabulated states, for fast `#eval`. It is equal to `lmA` (`lmAFast_eq`). -/
-def lmAFast : RecLM (Tok k L) := (compileA M).toRecLMFast (stopA M) isOutA
+def lmAFast : RecLM (Tok k L) := (compileA M).toRecLMFast (M.stopTok) outTok
 
 theorem lmAFast_eq : lmAFast M = lmA M := Transformer.toRecLMFast_eq _ _ _
 

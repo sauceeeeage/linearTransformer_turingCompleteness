@@ -294,7 +294,7 @@ theorem eqLM_read (w : List AB) :
   | nil =>
     have hc : out1 .bos ((([] : List AB).count .a : ℕ) : ℚ) ((([] : List AB).count .b : ℕ) : ℚ)
         = out1 .bos 0 0 := by simp
-    have hfeed := oneLayer_feed eqT (fun _ => true) (fun _ => false) (ℓ := layerCount) rfl
+    have hfeed := Transformer.oneLayer_feed eqT (fun _ => true) (fun _ => false) (ℓ := layerCount) rfl
       eqLM.init .bos
     obtain ⟨hA, hB⟩ := layerCount_mem (0 : LayerMem Unit Unit AB) .bos
     simp only [HeadMem.zero_S, Pi.zero_apply, Matrix.zero_apply, zero_add, reduceCtorEq,
@@ -309,7 +309,7 @@ theorem eqLM_read (w : List AB) :
     have hread : eqLM.read (.bos :: (w ++ [x]).map encR)
         = eqLM.feed (eqLM.read (.bos :: w.map encR)) (encR x) := by
       rw [List.map_append, List.map_singleton, ← List.cons_append, RecLM.read_concat]
-    have hfeed := oneLayer_feed eqT (fun _ => true) (fun _ => false) (ℓ := layerCount) rfl
+    have hfeed := Transformer.oneLayer_feed eqT (fun _ => true) (fun _ => false) (ℓ := layerCount) rfl
       (eqLM.read (.bos :: w.map encR)) (encR x)
     rw [show (eqLM.read (.bos :: w.map encR)).1 = [m] from hm] at hfeed
     obtain ⟨hA', hB'⟩ := layerCount_mem m (encR x)
