@@ -1,6 +1,6 @@
 name = "LinAttnTC"
 version = "0.1.0"
-defaultTargets = ["LinAttnTC"]
+defaultTargets = ["LinAttnTC", "Minsky"]
 
 [leanOptions]
 autoImplicit = false
@@ -13,3 +13,9 @@ rev = "v4.33.0"
 
 [[lean_lib]]
 name = "LinAttnTC"
+
+# Sub-project: our own proof of Minsky's theorem (counter machines compute every partial
+# recursive function). `LinAttnTC` does not depend on it; `Minsky/Unconditional.lean` plugs it
+# into the conditional theorems of `LinAttnTC`.
+[[lean_lib]]
+name = "Minsky"
