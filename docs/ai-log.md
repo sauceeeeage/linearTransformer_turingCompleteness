@@ -18,3 +18,20 @@ Record of substantial AI-assisted work, for the course write-up's AI-use disclos
 - `LinAttnTC/Model/DeltaNet.lean`: `deltaUpdate`, `Gate`, `DeltaHead`.
 - `LinAttnTC/Model/Transformer.lean`: `Head`, `FFN`, `Layer`, `Transformer`, `toRecLM`.
 - `LinAttnTC/Machine/Counter.lean`: `Instr`, `CounterMachine`, `Cfg`, `step`, `run`, `Computes`.
+
+**Phase 4 (main theorem).**
+- `LinAttnTC/Simulation/Interface.lean`: tokens `Op`/`Tok`, the `Simulates` interface, and the
+  run-level theorem (`Simulates.respects`, `Simulates.start`, `Simulates.run_eq`), proved once
+  for any `RecLM`.
+- `LinAttnTC/Simulation/RouteA.lean`: the compiler `compileA` and the proof of D4
+  (`routeA_respects`, `routeA_run`). Claude wrote the construction and the proofs.
+
+**Phases 2–3 and conditional D5.**
+- `Results/Warmups.lean` (S4), `Results/Contrast.lean` (S5, S6, D1, D2), `Results/AnBn.lean`
+  (S7, D3, with the models `eqT` and `anbnT`), `Results/Universality.lean` (D5 conditional on
+  `MinskyUniversality`), `Statements.lean` (all headline statements plus the axiom audit),
+  `Examples.lean` (`#eval` tests).
+- Fast evaluation (`Tab`, `toRecLMFast`, `toRecLMFast_eq`) in `Model/Transformer.lean`.
+
+All statements, definitions and proofs above were drafted by Claude; the student reviews and
+approves definitions and statements (CLAUDE.md §2).

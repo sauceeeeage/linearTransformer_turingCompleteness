@@ -2,7 +2,7 @@
 
 This is the project guide for Claude Code and for me, the student. Claude Code loads it automatically at the start of every session; treat it as the plan of record. It records what we are proving, what is already decided, and the roadmap. Anything marked *Decided* changes only after asking me.
 
-**Current phase:** 0 (setup). See §7.
+**Current phase:** MVP built (Phases 0–4 and the conditional D5 are proved and axiom-clean). The Phase 1 definitions are Claude Code drafts that still need my review; see §11 "Awaiting my approval". Next: Phase 5 (discharge Minsky), then Routes B and C. See §7.
 
 ---
 
@@ -266,29 +266,29 @@ This answers the professor's "partial results" question: S1–S7 are the very si
 The **MVP** is Phases 0–4 plus the conditional D5 (the first item of Phase 5). Everything after that is stretch.
 
 **Phase 0: setup and go/no-go**
-- [ ] Run `lake new` with Mathlib, pin the toolchain, and make sure `lake build` passes.
-- [ ] Create the layout from §5, plus `docs/ai-log.md` and `Scratch/`.
-- [ ] Check LeanBF (github.com/bangyen/leanbf).
+- [x] Run `lake new` with Mathlib, pin the toolchain, and make sure `lake build` passes.
+- [x] Create the layout from §5, plus `docs/ai-log.md` and `Scratch/`.
+- [x] Check LeanBF (github.com/bangyen/leanbf). Findings are in §11; the go/no-go call is mine to make.
   - It reportedly proves `Nat.Partrec.Code` → register machine → two counters → Minsky.
   - Does it build on our toolchain? Run `#print axioms` on its main theorems, and check its license.
   - Record go or no-go in §11.
 
 **Phase 1: definitions and statements (we draft together; I approve)**
-- [ ] `Basic`, `Model/*`, `Machine/Counter`.
-- [ ] `Statements.lean`: S1–S7 and D1–D5 stated with `sorry`. This answers the professor's question "what objects do you need to *state* the theorem?"
-- [ ] `#eval` a tiny hand-built model on a short prompt.
+- [x] `Basic`, `Model/*`, `Machine/Counter`. Drafted; **not yet approved by me**.
+- [x] `Statements.lean`: S1–S7 and D1–D5 stated (and now proved, D5 conditionally). This answers the professor's question "what objects do you need to *state* the theorem?"
+- [x] `#eval` a tiny hand-built model on a short prompt (`LinAttnTC/Examples.lean`).
 
-**Phase 2: warm-ups.** S1–S4.
+**Phase 2: warm-ups.** S1–S4. Done.
 
-**Phase 3: structure and contrast.** S5–S7, then D1, D2 and D3.
+**Phase 3: structure and contrast.** S5–S7, then D1, D2 and D3. Done.
 
 **Phase 4: main theorem, Route A (D4)**
-- [ ] `Simulation/Interface.lean`: the specs imply `Turing.Respects`, which gives halting and output agreement via `Turing.tr_eval` and `tr_eval_dom`.
-- [ ] `compileA`. `#eval` it on a toy machine (doubling, say) and compare its trace with `M.step`.
-- [ ] The feed and decide specs for Route A. Phase 4 is done when D4 is `sorry`-free and axiom-clean.
+- [x] `Simulation/Interface.lean`: the specs imply `StateTransition.Respects`, which gives halting and output agreement via `tr_eval`, `tr_eval_rev` and `tr_eval_dom`.
+- [x] `compileA`. `#eval` it on a toy machine (doubling, say) and compare its trace with `M.step`.
+- [x] The feed and decide specs for Route A. D4 is `sorry`-free and axiom-clean (audited in `Statements.lean`).
 
 **Phase 5: universality (D5)**
-- [ ] Do the conditional version first. Assume, as an explicit hypothesis, that every `Nat.Partrec` f has a counter machine computing it, and derive D5. This is quick.
+- [x] Do the conditional version first. Assume, as an explicit hypothesis, that every `Nat.Partrec` f has a counter machine computing it, and derive D5. This is quick. (`MinskyUniversality`, `D5_conditional`.)
 - [ ] Then discharge the hypothesis.
   - If LeanBF is a go: use it, plus an adapter to our machine and I/O conventions. The adapter adds an output loop that decrements the result register and emits once per decrement.
   - If not: use CSLib's URM (first check whether CSLib proves Partrec ⊆ URM), plus our own URM → counter-machine compiler.
@@ -357,8 +357,38 @@ The **MVP** is Phases 0–4 plus the conditional D5 (the first item of Phase 5).
 - Mathlib first.
 - Claude Code helps write definitions and theorem statements as well as proofs, since my professor encourages help from online resources and LLMs. I approve the final versions.
 
+**Status after the first Claude Code session (2026-11-15)**
+- **Versions.** Lean `v4.33.0`, Mathlib tag `v4.33.0` (commit `db584cd`): the same as the CSCI 1715 repo `fpv2026`.
+- **Proved, `sorry`-free, axioms = `propext`, `Classical.choice`, `Quot.sound`:** S1–S7, D1–D4, and D5 conditional on `MinskyUniversality`. `LinAttnTC/Statements.lean` restates each one and checks its axioms with `#guard_msgs`.
+- **Name corrections (§2 "check every Lean name").**
+  - `Turing.eval`, `Turing.Respects`, `Turing.tr_eval` are now `StateTransition.eval`, `StateTransition.Respects`, `StateTransition.tr_eval` (also `tr_eval_rev`, `tr_eval_dom`), in `Mathlib/Computability/StateTransition.lean`. Read §3, §4.3 and §10 with that substitution.
+  - `Nat.Partrec` is in `Mathlib/Computability/Partrec.lean`. `Nat.Partrec'` (the vector form, handy for compiling to counter machines) is in `PartrecBasis.lean`.
+- **Imports.** Files import specific Mathlib modules, not `import Mathlib`: on this laptop the full import costs about 90 s per file, the selective one about 10 s.
+
+**Awaiting my approval (Claude Code drafts; §2 says I approve definitions and statements)**
+
+Places where the draft differs from the sketch in §4–§5:
+- **`RecLM.logits : State → V → ℚ`**, not `State → V → V → ℚ`. A transformer's `RecLM` state is `(attention memory, output vector of the last token)`. `logits` only unembeds that vector, and `feed` ignores it (`Transformer.feed_out_irrelevant`), so nothing continuous is fed back.
+- **Route A logits.** The unembedding makes the logit of τ′ exactly `1` if τ′ is the machine's next token and `0` otherwise (`unembedA_outA`). This replaces the `I_ℓ ± u_ℓ` scoring of §4.4 for Route A only; it is the same idea with `u_ℓ = I_ℓ − 2h_ℓ` folded into the unembedding. Routes B and C will need the `I_ℓ ± u_ℓ` form.
+- **Interface.** `Simulates M T Rep` has `rep_bos`, `feed_spec`, `decide_spec`, `stop_spec`, `out_spec`. `Rep s τ c` reads "state `s`, whose last token is τ, represents counters `c`". `feed_spec` covers every legal non-`bos` token, so it also handles the prompt.
+- **Label type.** Machines need `[FinEnum L]` (an enumerated finite label type), because the vocabulary `Tok k L` needs an enumeration for the argmax tie-break.
+- **k ≥ 1** is `[NeZero k]`, required only by `init`, `run` and the token op of `a`.
+- **All heads in a transformer share** the key type `K`, the value type `Vd`, and the number of heads per layer `H`. Head memory is `(S, z)`; `z` (the key sum) is read only by normalized heads.
+- **One-pass recognition** (S6, S7, D3): the model accepts `w` when its greedy next token after `bos :: w` is `yes` (`RecLM.Accepts`).
+- **S4** is stated for decoding with any fixed token budget (`RecLM.runBounded`): the result is total and at most the budget.
+- **D1** is stated for the attention state (`RamReachable`), and D2 for any `RecLM` with finitely many reachable states. There is no end-to-end "this delta-rule transformer is a DFA" theorem yet.
+- **Fast `#eval`.** `Transformer.toRecLMFast` tabulates vectors into arrays and is proved equal to `toRecLM` (`toRecLMFast_eq`). No proof depends on it.
+
+**LeanBF audit (Phase 0)**
+- **License:** Apache-2.0 (relicensed in commit `60859a1`). Fine to vendor with attribution.
+- **Source hygiene:** no `sorry`, `axiom`, `native_decide`, `implemented_by` or custom elaborators in `LeanBF/`. About 16k lines.
+- **Toolchain:** pinned to Lean `v4.28.0` / Mathlib `v4.28.0`. On our `v4.33.0` it does **not** build as is: 16 modules build, 3 fail (`Theory/Loop/Basics`, `Theory/Packing/Support`, `Theory/Universal/Builder`) with small porting errors (changed simp normal forms, one renamed lemma), and everything downstream of them is blocked. So `#print axioms` on its main theorems could not be run yet.
+- **What it proves:** `Nat.Primrec f → RegComputable f` (register-machine fragments with a calling convention), and `Register.universal_machine`: one register machine `U` that *halts* on `Nat.pair c n` iff code `c` halts on `n`. The headline theorem is about halting only; the output value is available in internal lemmas (`probe_stop`), not in the final statement.
+- **Gap to our `MinskyUniversality`:** (1) port to v4.33.0; (2) restate the search loop with its output; (3) adapter from its `List Instruction` / `ℕ`-indexed registers to our `CounterMachine k L`; (4) input convention (it expects `Nat.pair c n`, we give `n`); (5) the output loop.
+- **Recommendation: no-go as a dependency, go as a reference.** The alternative is our own compiler from Mathlib's `Nat.Partrec'` (zero, succ, projections, composition, primitive recursion, μ) to our counter machines, which avoids pairing and Gödel numbering entirely because we allow any number of counters. Decision is mine.
+
 **Pending**
-- LeanBF go/no-go (Phase 0).
+- LeanBF go/no-go: see the audit above.
 - The output convention. The default is `emit` tokens; the fallback is reading the output counter at the stop step.
 - Whether Route B is valid (Phase 6).
 
