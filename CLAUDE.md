@@ -2,7 +2,7 @@
 
 This is the project guide for Claude Code and for me, the student. Claude Code loads it automatically at the start of every session; treat it as the plan of record. It records what we are proving, what is already decided, and the roadmap. Anything marked *Decided* changes only after asking me.
 
-**Current phase:** Phases 0–7 are proved and axiom-clean, including the unconditional D5 and D6 (via the `Minsky` sub-project). The definitions are Claude Code drafts that still need my review; see §11 "Awaiting my approval". Remaining: Phase 8 (stretch), Phase 9 (write-ups). See §7.
+**Current phase:** Phases 0–7 are proved and axiom-clean, including the unconditional D5 and D6 (via the `Minsky` sub-project). The definitions are Claude Code drafts that still need my review; see §11 "Awaiting my approval". Remaining: Phase 8 (stretch), Phase 9 (write-ups). See §7. A comparator (`Audit/`) checks that the proved theorems are exactly the ones stated in `Audit/Challenge.lean`.
 
 ---
 
@@ -232,7 +232,7 @@ Scratch/
 CLAUDE.md
 ```
 
-Files added since this sketch: `Simulation/Scoring.lean` (shared by Routes B and C), `Examples.lean`, and the sub-project below.
+Files added since this sketch: `Simulation/Scoring.lean` (shared by Routes B and C), `Examples.lean`, the sub-project below, and the audit directory `Audit/` (end of this section).
 
 **Sub-project `Minsky/`** (a second `lean_lib` in the same package). It proves Minsky's theorem with our own compiler. `LinAttnTC` does not import it.
 
@@ -244,6 +244,20 @@ Minsky/
   Universality.lean    minskyUniversality : LinAttnTC.MinskyUniversality
   Unconditional.lean   the plug-in: LinAttnTC.D5, D5_delta, D5_normalized, with axiom audit
   Examples.lean        #eval tests of the compiled machines
+```
+
+**Audit `Audit/`** (machine checks; see `Audit/README.md`). Nothing imports it.
+
+```
+Audit/
+  Challenge.lean                 the 13 headline statements (with `sorry`) and every definition
+                                 they use, verbatim; imports only Mathlib (lean_lib `Audit`)
+  Challenge/CounterMachine.lean  the counter-machine part, with its source's exact imports
+  Compare.lean                   comparator: challenge vs. project, axioms, kernel replay
+  Axioms.lean                    axiom / unsafe audit of every declaration of the project
+  run.sh                         runs every check
+  mutation-test.sh               checks that the comparator rejects changed statements
+docs/formal-statement.md         the statement's definitions explained, with source links
 ```
 
 ## 6. Results ladder: the partial results for the professor
@@ -381,6 +395,8 @@ The **MVP** is Phases 0–4 plus the conditional D5 (the first item of Phase 5).
 
 **Awaiting my approval (Claude Code drafts; §2 says I approve definitions and statements)**
 
+What to review: exactly the definitions in `Audit/Challenge.lean` and `Audit/Challenge/CounterMachine.lean`. The comparator guarantees that nothing else enters the headline statements. `docs/formal-statement.md` explains each one. *Proposed* (Claude, not yet decided by me): once approved, treat those two files as frozen. A statement would then change only by changing the project and the challenge together, after I approve.
+
 Places where the draft differs from the sketch in §4–§5:
 - **`RecLM.logits : State → V → ℚ`**, not `State → V → V → ℚ`. A transformer's `RecLM` state is `(attention memory, output vector of the last token)`. `logits` only unembeds that vector, and `feed` ignores it (`Transformer.feed_out_irrelevant`), so nothing continuous is fed back.
 - **Route A logits.** The unembedding makes the logit of τ′ exactly `1` if τ′ is the machine's next token and `0` otherwise (`unembedA_outA`). This replaces the `I_ℓ ± u_ℓ` scoring of §4.4 for Route A only; it is the same idea with `u_ℓ = I_ℓ − 2h_ℓ` folded into the unembedding. Routes B and C will need the `I_ℓ ± u_ℓ` form.
@@ -421,6 +437,16 @@ Places where the draft differs from the sketch in §4–§5:
   - The final machine appends an output loop: `while r₁ ≠ 0 do (r₁ := r₁ − 1; out)`.
   - No pairing function and no Gödel numbering anywhere: programs just use more registers.
 - **GitHub.** Private repo: https://github.com/sauceeeeage/linearTransformer_turingCompleteness
+
+**Audit (2026-11-24)**
+- **Comparator.** `Audit/Challenge.lean` (with `Challenge/CounterMachine.lean`) imports only Mathlib. It contains the 13 headline statements (D5, D6 and their delta/normalized/conditional versions, plus `Minsky.minskyUniversality`) and the 60 definitions and types they depend on. `Audit/Compare.lean` checks that the project proves exactly these:
+  - the types are identical;
+  - every definition the statements reach is identical term for term (123 constants of ours), and every library constant comes from the same Mathlib module;
+  - the proofs use only the three axioms;
+  - all 2,212 declarations of the project pass a kernel replay.
+- **Why our own.** It re-implements leanprover/comparator, which exists as `lake comparator` only from Lean v4.35.0, and whose standalone version needs Linux `landrun`. `Audit/mutation-test.sh` checks that it rejects 7 kinds of changed statement, including `stop := fun _ => true`.
+- **Elaboration depends on imports.** The counter-machine copy needs exactly the imports of `Machine/Counter.lean`, because the `Zero ℕ` inside `[NeZero k]` elaborates to a different term otherwise. `deriving Repr` on `Instr` must stay, because `CounterMachine.step` reuses its `match` helper.
+- **Constant functions.** Every occurrence of a constant function in the source was reviewed; the table is in `docs/formal-statement.md` §7. New lemma `Transformer.recognizes_toRecLM_iff` (`Results/Contrast.lean`): one-pass recognition (S7, D3) does not depend on `stop` or `isOut`, so the `fun _ => true` there is immaterial.
 
 **Pending**
 - The output convention. The default is `emit` tokens; the fallback is reading the output counter at the stop step.

@@ -26,8 +26,12 @@ without unbounded time or unbounded precision.
 
 ## Where to look
 
-- `LinAttnTC/Statements.lean`: every headline statement in one place, with an axiom audit.
-  Start here.
+- `Audit/Challenge.lean`: **what is proved, in one place.** The headline theorems, stated with
+  every definition they depend on, importing only Mathlib. A comparator checks that the project
+  proves exactly these statements (see "Checking the result" below).
+- `docs/formal-statement.md`: a guide to those definitions (how the project states "linear
+  transformer" and "computes `f`"), with links into the source.
+- `LinAttnTC/Statements.lean`: every result of the ladder in one place, with an axiom audit.
 - `LinAttnTC/Model/`: the definitions (recurrent LM and decoding loop, attention heads,
   transformers).
 - `LinAttnTC/Machine/Counter.lean`: counter machines.
@@ -50,3 +54,20 @@ lake build
 
 Every result is `sorry`-free and depends only on the axioms `propext`, `Classical.choice` and
 `Quot.sound`; `Statements.lean` checks this at build time.
+
+## Checking the result
+
+```
+Audit/run.sh            # build, comparator, axiom audit (about two minutes once built)
+Audit/mutation-test.sh  # optional: checks that the comparator rejects changed statements
+```
+
+The comparator (`Audit/Compare.lean`) checks three things against `Audit/Challenge.lean`:
+
+- the theorems proved in the project have exactly the statements given there, with every
+  definition they depend on identical term for term;
+- the proofs use only the three standard axioms;
+- every declaration of the project passes the Lean kernel again.
+
+So reading `Audit/Challenge.lean` (and the Mathlib definitions it uses) tells you what has been
+proved. See `Audit/README.md` for the details, and for what the checks do not cover.

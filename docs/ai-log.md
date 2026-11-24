@@ -65,3 +65,38 @@ a sub-project, keep D5 conditional in the main library". Claude designed and wro
 **D6 (halting is undecidable).** `LinAttnTC/Results/Halting.lean` (`universalFn`,
 `universalFn_dom_not_computable`, `D6_conditional` and its delta/normalized versions) and the
 unconditional `LinAttnTC.D6*` in `Minsky/Unconditional.lean`. Written by Claude.
+
+## 2026-11-23/24 — Claude Code (Claude Opus 5.5)
+
+**Questions answered.** The student asked four questions:
+
+- which theorem the project proves against (`Nat.Partrec`, not a Mathlib Turing-machine
+  theorem);
+- which libraries it uses (only Mathlib, directly);
+- whether there are `sorry`s or axioms (none);
+- how a linear transformer is stated.
+
+Claude answered them by inspecting the code and Mathlib, using two throwaway audit scripts.
+
+**Audit (`Audit/`), at the student's request.** Claude wrote:
+
+- `Audit/Challenge.lean` and `Audit/Challenge/CounterMachine.lean`: the 13 headline statements
+  and the 60 definitions and types they depend on, copied from the project, importing only
+  Mathlib.
+- `Audit/Compare.lean`: a comparator in the style of leanprover/comparator. It checks that the
+  statements and all their definitions are identical, that only the standard axioms are used,
+  and replays the kernel.
+- `Audit/Axioms.lean`: an axiom and `unsafe` audit of all 2,212 declarations, from one of the
+  earlier scripts.
+- `Audit/run.sh`, `Audit/mutation-test.sh` (7 mutations, all rejected), `Audit/README.md`, and a
+  `lean_lib Audit` entry in `lakefile.toml`.
+
+The student proposed the comparator idea; Claude designed and wrote the implementation.
+
+**Constant-function review.** The student worried that the `fun _ => true` in some definitions
+might be why the proofs work. Claude reviewed every constant function in the source; the table
+is in `docs/formal-statement.md` §7. Claude added the lemma `Transformer.recognizes_toRecLM_iff`
+(`Results/Contrast.lean`), which shows that S7 and D3 do not depend on `stop` or `isOut`.
+
+**Documentation.** `docs/formal-statement.md` is a definition-by-definition guide to the formal
+statement, with source links. Claude also made a shareable web page with the same content.

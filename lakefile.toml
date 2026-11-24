@@ -19,3 +19,10 @@ name = "LinAttnTC"
 # into the conditional theorems of `LinAttnTC`.
 [[lean_lib]]
 name = "Minsky"
+
+# The comparator's challenge: the headline statements, self-contained (imports only Mathlib).
+# Not a default target, because it states the theorems with `sorry` by design.
+# Build with `lake build Audit`; check with `Audit/run.sh` (see Audit/README.md).
+[[lean_lib]]
+name = "Audit"
+roots = ["Audit.Challenge"]

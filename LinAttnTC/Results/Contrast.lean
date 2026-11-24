@@ -43,6 +43,18 @@ def Recognizes {α : Type} (bos yes : V) (enc : α → V) (Lang : Language α) :
 
 end RecLM
 
+/-- **One-pass recognition ignores the decoding convention.** `Recognizes` looks only at the
+greedy next token after the prompt (`RecLM.predict`), never at `stop` or `isOut`. So the choice
+`stop := fun _ => true`, `isOut := fun _ => false` in S7 and D3 is immaterial: any other choice
+states the same thing. (The proof is `Iff.rfl`: the two sides are equal by definition.) -/
+theorem Transformer.recognizes_toRecLM_iff [FinEnum V] [Fintype D] [Fintype H] [Fintype K]
+    [DecidableEq K] [Fintype Vd] [Fintype Hid] (T : Transformer V D H K Vd Hid)
+    (stop isOut stop' isOut' : V → Bool) {α : Type} (bos yes : V) (enc : α → V)
+    (Lang : Language α) :
+    (T.toRecLM stop isOut).Recognizes bos yes enc Lang ↔
+      (T.toRecLM stop' isOut').Recognizes bos yes enc Lang :=
+  Iff.rfl
+
 /-! ## S5: one layer, NoPE, linear attention only sees token counts -/
 
 section S5
